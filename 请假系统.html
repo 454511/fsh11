@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生请假统计系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(120deg, #2c3e50 0%, #4a6572 100%);
+            color: white;
+            padding: 25px 30px;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .header .subtitle {
+            font-size: 16px;
+            opacity: 0.85;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header .subtitle i {
+            font-size: 14px;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 25px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-card h3 {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+        }
+        
+        .total .stat-value {
+            color: #3498db;
+        }
+        
+        .used .stat-value {
+            color: #e74c3c;
+        }
+        
+        .remaining .stat-value {
+            color: #2ecc71;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            padding: 0 30px 25px;
+            background: #f8f9fa;
+            flex-wrap: wrap;
+        }
+        
+        .period-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        select {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            font-size: 14px;
+            color: #333;
+            cursor: pointer;
+            transition: border 0.3s;
+        }
+        
+        select:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .export-btn {
+            background: #27ae60;
+        }
+        
+        .export-btn:hover {
+            background: #219653;
+        }
+        
+        .reset-btn {
+            background: #e67e22;
+        }
+        
+        .reset-btn:hover {
+            background: #d35400;
+        }
+        
+        .filters {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            padding: 20px 30px;
+            background: white;
+            border-bottom: 1px solid #eaeaea;
+            flex-wrap: wrap;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            padding: 10px 15px 10px 40px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            width: 250px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+        
+        .search-box input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #34495e;
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 500;
+            position: sticky;
+            top: 0;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        tr:hover {
+            background: #f1f8ff;
+        }
+        
+        .status-used {
+            background: #ffeaea;
+            color: #c0392b;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 13px;
+        }
+        
+        .status-not-used {
+            background: #e8f7ee;
+            color: #27ae60;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 13px;
+        }
+        
+        .date-input {
+            width: 130px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .course-input {
+            width: 180px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .reason-select {
+            width: 110px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .notes-input {
+            width: 150px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .footer {
+            text-align: center;
+            color: #6c757d;
+            font-size: 14px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #eaeaea;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .filters {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .search-box input {
+                width: 100%;
+            }
+            
+            .controls {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>学生请假统计系统</h1>
+            <div class="subtitle">
+                <i class="fas fa-user-circle"></i>
+                <span>负责人：冯士航</span>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <div class="stat-card total">
+                <h3>总人数</h3>
+                <div class="stat-value" id="totalCount">50</div>
+            </div>
+            <div class="stat-card used">
+                <h3>已请假人数</h3>
+                <div class="stat-value" id="usedCount">0</div>
+            </div>
+            <div class="stat-card remaining">
+                <h3>未请假人数</h3>
+                <div class="stat-value" id="remainingCount">50</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="period-selector">
+                <select id="yearSelect">
+                    <option value="2023">2023年</option>
+                    <option value="2024">2024年</option>
+                    <option value="2025" selected>2025年</option>
+                    <option value="2026">2026年</option>
+                </select>
+                <select id="monthSelect">
+                    <option value="1">1月</option>
+                    <option value="2">2月</option>
+                    <option value="3">3月</option>
+                    <option value="4">4月</option>
+                    <option value="5">5月</option>
+                    <option value="6">6月</option>
+                    <option value="7">7月</option>
+                    <option value="8">8月</option>
+                    <option value="9">9月</option>
+                    <option value="10">10月</option>
+                    <option value="11" selected>11月</option>
+                    <option value="12">12月</option>
+                </select>
+            </div>
+            
+            <button id="resetBtn" class="reset-btn">
+                <i class="fas fa-redo"></i>
+                重置本月数据
+            </button>
+            <button id="exportBtn" class="export-btn">
+                <i class="fas fa-file-export"></i>
+                导出为Excel
+            </button>
+        </div>
+        
+        <div class="filters">
+            <div>
+                <label for="statusFilter">按状态筛选: </label>
+                <select id="statusFilter">
+                    <option value="all">全部状态</option>
+                    <option value="used">已请假</option>
+                    <option value="not-used">未请假</option>
+                </select>
+            </div>
+            
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="搜索学生姓名">
+            </div>
+        </div>
+        
+        <div style="overflow-x: auto;">
+            <table id="leaveTable">
+                <thead>
+                    <tr>
+                        <th width="6%">序号</th>
+                        <th width="15%">姓名</th>
+                        <th width="12%">请假状态</th>
+                        <th width="14%">请假日期</th>
+                        <th width="18%">课程时段</th>
+                        <th width="15%">请假事由</th>
+                        <th width="20%">备注</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 表格内容将通过JavaScript动态生成 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="footer">
+            <p>© 2025 学生请假统计系统 | 数据最后更新: <span id="updateTime"></span></p>
+        </div>
+    </div>
+
+    <script>
+        // 设置初始月份和年份
+        let currentYear = "2025";
+        let currentMonth = "11";
+        
+        // 更新显示的时间
+        function updatePeriodDisplay() {
+            document.getElementById('updateTime').textContent = new Date().toLocaleString();
+        }
+        
+        // 学生数据
+        const students = [
+            "黄颂博", "杨昌隆", "冼芙瑶", "王婧", "邢雨果", 
+            "许紫杰", "刘子善", "廖育葆", "赵晨曦", "冯家鑫", 
+            "王扬云", "田宁", "马语晨", "冯士航", "祖菡彤", 
+            "张越", "王学洋", "李仁涛", "徐烁", "赵泽文", 
+            "李赞", "林荣盛", "房锦秀", "万盈嘉", "王博实", 
+            "王影", "王可欣", "温智涵", "马德雯", "赵泓迪", 
+            "张欣雨", "陈紫睿", "李佳欣", "佘金泽", "刘育彤", 
+            "蔡阳洋", "陈俊杰", "于跃", "姜博涵", "宋琳", 
+            "田思琦", "王晗钰", "关熙童", "沈承熙", "孙梦娇", 
+            "刘唐伶", "伍金妮", "涂雯利", "韩小龙", "谷瑞"
+        ];
+        
+        // 请假事由选项
+        const leaveReasons = ["病假", "事假", "公假", "其他"];
+        
+        // 初始化学生数据
+        let studentData = [];
+        
+        function initializeData() {
+            studentData = students.map((name, index) => {
+                return {
+                    id: index + 1,
+                    name: name,
+                    leaveDate: "",
+                    courseTime: "", // 自定义课程时段
+                    leaveReason: "",
+                    notes: "",
+                    status: "未使用"
+                };
+            });
+            
+            // 保存到localStorage
+            localStorage.setItem('studentLeaveData', JSON.stringify(studentData));
+            renderTable();
+        }
+        
+        // 从localStorage加载数据
+        function loadData() {
+            const savedData = localStorage.getItem('studentLeaveData');
+            if (savedData) {
+                studentData = JSON.parse(savedData);
+            } else {
+                initializeData();
+            }
+            renderTable();
+        }
+        
+        // 渲染表格
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            const statusFilter = document.getElementById('statusFilter').value;
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            
+            let usedCount = 0;
+            
+            studentData.forEach(student => {
+                // 应用筛选条件
+                if (statusFilter === 'used' && student.status !== '已使用') return;
+                if (statusFilter === 'not-used' && student.status !== '未使用') return;
+                if (searchText && !student.name.toLowerCase().includes(searchText)) return;
+                
+                // 统计已请假人数
+                if (student.status === '已使用') usedCount++;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.id}</td>
+                    <td>${student.name}</td>
+                    <td><span class="status-${student.status === '已使用' ? 'used' : 'not-used'}">${student.status}</span></td>
+                    <td><input type="date" class="date-input" value="${student.leaveDate}" data-id="${student.id}"></td>
+                    <td><input type="text" class="course-input" value="${student.courseTime}" data-id="${student.id}"></td>
+                    <td>
+                        <select class="reason-select" data-id="${student.id}">
+                            <option value="">--请选择--</option>
+                            ${leaveReasons.map(reason => 
+                                `<option value="${reason}" ${student.leaveReason === reason ? 'selected' : ''}>${reason}</option>`
+                            ).join('')}
+                        </select>
+                    </td>
+                    <td><input type="text" class="notes-input" value="${student.notes}" data-id="${student.id}"></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // 更新统计信息
+            const filteredCount = tableBody.children.length;
+            document.getElementById('usedCount').textContent = usedCount;
+            document.getElementById('remainingCount').textContent = filteredCount - usedCount;
+            
+            // 添加事件监听器
+            addEventListeners();
+        }
+        
+        // 添加事件监听器
+        function addEventListeners() {
+            // 日期输入变化
+            document.querySelectorAll('.date-input').forEach(input => {
+                input.addEventListener('change', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    updateStudentData(id, 'leaveDate', this.value);
+                    updateStudentStatus(id);
+                });
+            });
+            
+            // 课程时段变化
+            document.querySelectorAll('.course-input').forEach(input => {
+                input.addEventListener('input', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    updateStudentData(id, 'courseTime', this.value);
+                });
+            });
+            
+            // 请假事由变化
+            document.querySelectorAll('.reason-select').forEach(select => {
+                select.addEventListener('change', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    updateStudentData(id, 'leaveReason', this.value);
+                });
+            });
+            
+            // 备注变化
+            document.querySelectorAll('.notes-input').forEach(input => {
+                input.addEventListener('input', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    updateStudentData(id, 'notes', this.value);
+                });
+            });
+            
+            // 年份选择变化
+            document.getElementById('yearSelect').addEventListener('change', function() {
+                currentYear = this.value;
+                updatePeriodDisplay();
+            });
+            
+            // 月份选择变化
+            document.getElementById('monthSelect').addEventListener('change', function() {
+                currentMonth = this.value;
+                updatePeriodDisplay();
+            });
+        }
+        
+        // 更新学生数据
+        function updateStudentData(id, field, value) {
+            const student = studentData.find(student => student.id === id);
+            if (student) {
+                student[field] = value;
+                localStorage.setItem('studentLeaveData', JSON.stringify(studentData));
+            }
+        }
+        
+        // 更新学生请假状态
+        function updateStudentStatus(id) {
+            const student = studentData.find(student => student.id === id);
+            if (student) {
+                student.status = student.leaveDate ? "已使用" : "未使用";
+                localStorage.setItem('studentLeaveData', JSON.stringify(studentData));
+                renderTable();
+            }
+        }
+        
+        // 重置本月数据
+        document.getElementById('resetBtn').addEventListener('click', function() {
+            if (confirm('确定要重置本月的所有请假数据吗？此操作不可撤销。')) {
+                initializeData();
+                alert('数据已重置！');
+            }
+        });
+        
+        // 导出为Excel
+        document.getElementById('exportBtn').addEventListener('click', function() {
+            // 获取当前选择的年月
+            const year = document.getElementById('yearSelect').value;
+            const month = document.getElementById('monthSelect').value;
+            
+            // 创建CSV内容
+            let csvContent = "序号,姓名,请假状态,请假日期,课程时段,请假事由,备注\n";
+            
+            studentData.forEach(student => {
+                csvContent += `${student.id},${student.name},${student.status},${student.leaveDate},${student.courseTime},${student.leaveReason},${student.notes}\n`;
+            });
+            
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `学生请假统计_${year}年${month}月.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('数据已导出为CSV文件！');
+        });
+        
+        // 筛选功能
+        document.getElementById('statusFilter').addEventListener('change', renderTable);
+        document.getElementById('searchInput').addEventListener('input', renderTable);
+        
+        // 初始化
+        loadData();
+        updatePeriodDisplay();
+    </script>
+</body>
+</html>
